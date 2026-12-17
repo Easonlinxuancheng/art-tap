@@ -25,9 +25,8 @@
   let dewaxed = false;
   let assembled = false;
   let dewaxFraction = 0;
-  let hotStarted = 0;
   let generation = 0;
-  let hotFrame = 0;
+  let hotFrame = null;
   let viewer = null;
   let clothState = { wax: 100, hasMarks: false, strokeCount: 0, dips: 0, busy: false };
   let announcerTimer = 0;
@@ -285,32 +284,44 @@
     updateControls();
   });
 
+  function pauseHeating() {
+    if (hotFrame !== null) cancelAnimationFrame(hotFrame);
+    hotFrame = null;
+  }
+
+  function startHeating() {
+    if (step !== 5 || !immersed || dewaxFraction >= 1 || hotFrame !== null) return;
+    const run = generation;
+    const duration = 7000;
+    // Resume from the last displayed progress, excluding time in the back/forward cache.
+    const startedAt = performance.now() - dewaxFraction * duration;
+    function heat(now) {
+      if (run !== generation || !immersed || hotFrame === null) return;
+      dewaxFraction = Math.min(1, Math.max(dewaxFraction, (now - startedAt) / duration));
+      cloth.dewax(Math.min(1, dewaxFraction / .62), 0);
+      $("dewax-progress").value = dewaxFraction * 100;
+      scene.style.setProperty("--melt-progress", String(dewaxFraction));
+      $("dewax-status").textContent = dewaxFraction < .6 ? "蜂蜡逐渐融化，留意标记中的取布区间…" : dewaxFraction <= .82 ? "此刻取出，纹样边缘最清晰。" : "再晚一点取出，会留下柔和的自然晕染。";
+      hotFrame = dewaxFraction < 1 ? requestAnimationFrame(heat) : null;
+    }
+    hotFrame = requestAnimationFrame(heat);
+  }
+
   $("dewax-action").addEventListener("click", async () => {
     if (step !== 5 || busy || dewaxed) return;
     if (!immersed) {
       immersed = true;
-      hotStarted = performance.now();
       dewaxFraction = 0;
       scene.classList.add("is-immersed", "is-melting");
       $("dewax-action").textContent = "取出布料";
       updateControls();
-      const run = generation;
-      function heat(now) {
-        if (run !== generation || !immersed) return;
-        dewaxFraction = Math.min(1, (now - hotStarted) / 7000);
-        cloth.dewax(Math.min(1, dewaxFraction / .62), 0);
-        $("dewax-progress").value = dewaxFraction * 100;
-        scene.style.setProperty("--melt-progress", String(dewaxFraction));
-        $("dewax-status").textContent = dewaxFraction < .6 ? "蜂蜡逐渐融化，留意标记中的取布区间…" : dewaxFraction <= .82 ? "此刻取出，纹样边缘最清晰。" : "再晚一点取出，会留下柔和的自然晕染。";
-        if (dewaxFraction < 1) hotFrame = requestAnimationFrame(heat);
-      }
-      hotFrame = requestAnimationFrame(heat);
+      startHeating();
       announce("布料已经入热水，留意进度并亲手取出。 ");
       return;
     }
     immersed = false;
     busy = true;
-    cancelAnimationFrame(hotFrame);
+    pauseHeating();
     scene.classList.remove("is-immersed");
     scene.classList.add("is-lifting");
     $("dewax-action").disabled = true;
@@ -465,7 +476,7 @@
   $("confirm-restart").addEventListener("click", () => {
     restartDialog.close();
     generation += 1;
-    cancelAnimationFrame(hotFrame);
+    pauseHeating();
     viewer?.destroy();
     viewer = null;
     $("viewer").hidden = true;
@@ -493,7 +504,11 @@
     clothState = cloth.getState();
     setStep(0);
   });
-  window.addEventListener("pagehide", () => { cancelAnimationFrame(hotFrame); viewer?.destroy(); });
-  window.addEventListener("pageshow", event => { if (event.persisted && step === 7) showResult(); });
+  window.addEventListener("pagehide", () => { pauseHeating(); viewer?.destroy(); });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    if (step === 5) startHeating();
+    if (step === 7) showResult();
+  });
   setStep(0, false);
 })();

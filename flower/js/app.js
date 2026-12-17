@@ -51,12 +51,16 @@
   });
   let state = initialState();
   let selectedId = null;
+  let titleRevision = 0;
   let undoStack = [];
   let redoStack = [];
   let saveTimer = 0;
   let toastTimer = 0;
   let renderFrame = 0;
-  let draftPending = false;
+  let pendingDraft = null;
+  let draftBase = null;
+  let dirty = false;
+  let draftConflict = false;
   let storageFailed = false;
   let drag = null;
   let sliderSnapshot = null;
@@ -84,30 +88,51 @@
       $("storage-note").textContent = "浏览器暂时无法保存草稿，请先下载作品图片，避免刷新后丢失。";
     }
   }
+  function pauseAutosave() {
+    if (draftConflict) return;
+    draftConflict = true;
+    clearTimeout(saveTimer);
+    $("save-status").textContent = "其他标签页已更新草稿，自动保存已暂停";
+    $("storage-note").textContent = "本页作品仍可导出。请先保存图片，再刷新页面接续最新草稿。";
+    $("storage-note").hidden = false;
+    toast("草稿已在其他标签页更新。本页已暂停自动保存。");
+  }
   function persist() {
-    if (draftPending) return;
+    if (pendingDraft || !dirty || draftConflict) return;
     clearTimeout(saveTimer);
     try {
-      localStorage.setItem(KEY, JSON.stringify({ version: 1, state, savedAt: Date.now() }));
+      // A storage event can still be queued when the page is being hidden.
+      if (localStorage.getItem(KEY) !== draftBase) return pauseAutosave();
+      const saved = JSON.stringify({ version: 1, state, savedAt: Date.now() });
+      localStorage.setItem(KEY, saved);
+      draftBase = saved;
+      dirty = false;
       storageFailed = false;
       if ($("save-status")) $("save-status").textContent = "草稿已保存于此浏览器";
       if ($("storage-note")) $("storage-note").hidden = true;
     } catch { storageError(); }
   }
   function scheduleSave() {
-    if (draftPending) return;
+    if (pendingDraft || draftConflict) return;
+    dirty = true;
     clearTimeout(saveTimer);
     if ($("save-status") && !storageFailed) $("save-status").textContent = "正在保存草稿…";
-    saveTimer = window.setTimeout(persist, 450);
+    saveTimer = window.setTimeout(async () => {
+      // Serialize concurrent autosaves; pagehide still needs a synchronous flush.
+      try {
+        if (navigator.locks) return await navigator.locks.request(KEY, persist);
+      } catch { /* Storage may be available even if Web Locks are blocked. */ }
+      persist();
+    }, 450);
   }
-  function snapshot() { return { state: clone(state), selectedId }; }
+  function snapshot() { return { state: clone(state), selectedId, titleRevision }; }
   function pushUndo(value = snapshot()) {
     undoStack.push(value);
     if (undoStack.length > 40) undoStack.shift();
     redoStack = [];
   }
   function change(callback, message) {
-    if (draftPending) return;
+    if (pendingDraft) return;
     pushUndo();
     callback();
     sync();
@@ -120,9 +145,11 @@
     if (!source.length) return;
     destination.push(snapshot());
     const previous = source.pop();
-    const currentStep = state.step;
+    const { step, title } = state;
     state = previous.state;
-    state.step = currentStep;
+    state.step = step;
+    // Template titles are reversible until the artist edits the title by hand.
+    if (previous.titleRevision !== titleRevision) state.title = title;
     if (state.step === 2 && !state.stems.length) state.step = 1;
     selectedId = previous.selectedId;
     if (!selected()) selectedId = null;
@@ -213,13 +240,13 @@
     requestAnimationFrame(resize);
   }
   function setStep(step) {
-    if (draftPending || ![0, 1, 2].includes(step)) return;
+    if (pendingDraft || ![0, 1, 2].includes(step)) return;
     if (step === 2 && !state.stems.length) { toast("先为花器添一枝草木吧。"); return; }
     state.step = step;
     selectedId = null;
     sync();
     scheduleSave();
-    if (step === 2) toast("作品已暂存，题个名字，留住这一刻。");
+    if (step === 2) toast("题个名字，留住这一刻。");
   }
   function addMaterial(type) {
     if (!TYPES[type] || state.stems.length >= LIMIT) return;
@@ -314,6 +341,7 @@
   on("close-help", "click", () => $("help-dialog")?.close());
   on("work-title", "input", (event) => {
     state.title = Array.from(event.target.value).slice(0, 24).join("");
+    titleRevision++;
     scheduleSave();
   });
 
@@ -322,7 +350,7 @@
     return { x: (event.clientX - box.left) / box.width * painter.W, y: (event.clientY - box.top) / box.height * painter.H };
   }
   canvas.addEventListener("pointerdown", (event) => {
-    if (state.step !== 1 || draftPending || event.button !== 0 || drag) return;
+    if (state.step !== 1 || pendingDraft || event.button !== 0 || drag) return;
     const p = point(event);
     selectedId = painter.hitTest(state, p.x, p.y);
     const stem = selected();
@@ -347,7 +375,7 @@
       pushUndo(drag.snapshot);
       drag.moved = true;
     }
-    if (drag.moved) { stem.x = x; stem.y = y; render(); }
+    if (drag.moved) { stem.x = x; stem.y = y; dirty = true; render(); }
   });
   function endDrag(event) {
     if (!drag || event.pointerId !== drag.pointerId) return;
@@ -372,7 +400,8 @@
     else if (event.key === "Escape") { selectedId = null; sync(); }
   });
   document.addEventListener("keydown", (event) => {
-    if (draftPending || document.querySelector("dialog[open]") || event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (pendingDraft || event.isComposing || document.querySelector("dialog[open]")) return;
+    if (event.target.closest("input:not([type='range']), textarea, select, [contenteditable='true']")) return;
     const command = event.ctrlKey || event.metaKey;
     if (!command) return;
     const key = event.key.toLowerCase();
@@ -396,32 +425,38 @@
     }
     return { version: 1, step: data.step === 2 && !stems.length ? 1 : data.step, vase: data.vase, background: data.background, title: data.title, stems };
   }
-  let savedDraft = null;
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved) {
-      const raw = JSON.parse(saved);
+  function readDraft() {
+    try {
+      draftBase = localStorage.getItem(KEY);
+      if (!draftBase) return null;
+      const raw = JSON.parse(draftBase);
       const valid = validateDraft(raw);
       if (valid) {
-        savedDraft = valid;
-        draftPending = true;
         if ($("draft-date")) $("draft-date").textContent = `上次创作：${new Date(raw.savedAt).toLocaleString("zh-CN", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${valid.stems.length} 枝花材`;
+        return valid;
       } else toast("旧草稿无法读取，已为你准备新的花艺画面。");
+    } catch {
+      storageError();
+      return pendingDraft;
     }
-  } catch { storageError(); }
+    return null;
+  }
+  pendingDraft = readDraft();
   on("restore-draft", "click", () => {
-    if (savedDraft) state = clone(savedDraft);
-    draftPending = false;
+    // Read again in case another tab saved while the dialog was open.
+    const latest = readDraft();
+    if (latest) state = latest;
+    pendingDraft = null;
     selectedId = null;
     undoStack = []; redoStack = [];
     $("draft-dialog")?.close();
-    sync(); persist();
-    toast("已接续上次的创作。");
+    sync();
+    if (latest) toast("已接续上次的创作。");
   });
   on("new-draft", "click", () => {
-    draftPending = false;
-    savedDraft = null;
+    pendingDraft = null;
     state = initialState();
+    dirty = true;
     undoStack = []; redoStack = [];
     $("draft-dialog")?.close();
     sync(); persist();
@@ -489,7 +524,7 @@
       }
     } catch (error) {
       if (error.name === "AbortError") toast("已取消分享，作品仍在这里。");
-      else toast(storageFailed ? "暂时未能保存图片，请保持此页面打开并重试。" : "暂时未能保存图片，请重试；草稿仍保留在此浏览器。" );
+      else toast(storageFailed || draftConflict ? "暂时未能保存图片，请保持此页面打开并重试。" : "暂时未能保存图片，请重试；草稿仍保留在此浏览器。" );
     } finally {
       exporting = false;
       for (const id of ["save-image", "share-work"]) if ($(id)) $(id).disabled = false;
@@ -497,8 +532,17 @@
   }
   on("save-image", "click", () => exportWork(false));
   on("share-work", "click", () => exportWork(true));
-  window.addEventListener("pagehide", () => { if (!draftPending) persist(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && !draftPending) persist(); });
+  window.addEventListener("storage", (event) => {
+    if (pendingDraft || (event.key !== KEY && event.key !== null)) return;
+    try {
+      if (event.storageArea === localStorage && localStorage.getItem(KEY) !== draftBase) pauseAutosave();
+    } catch { storageError(); }
+  });
+  window.addEventListener("pagehide", persist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) persist();
+    else if (draftConflict) toast($("save-status").textContent);
+  });
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   else window.addEventListener("resize", resize);
 
@@ -511,5 +555,5 @@
     painter.drawVaseThumbnail(thumb, thumb.closest("[data-vase]").dataset.vase);
   });
   sync();
-  if (draftPending) showDialog("draft-dialog");
+  if (pendingDraft) showDialog("draft-dialog");
 })();
