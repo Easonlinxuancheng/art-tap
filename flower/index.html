@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="在 Art Tap 花艺小室择一花器，插几枝春色。自由搭配花材、调整姿态，收藏属于你的花艺作品。">
+  <title>花艺小室 · Art Tap</title>
+  <link rel="icon" href="../assets/homepage/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/flower.css">
+  <script src="js/renderer.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body class="flower-app">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-flower" viewBox="0 0 24 24"><path d="M12 13c-6 1-8-3-6-5 2-2 5 1 6 5Zm0 0c6 1 8-3 6-5-2-2-5 1-6 5Zm0-1c-4-4-2-8 0-8s4 4 0 8Zm0 1v8m0-3c-3 0-5-2-5-4m5 4c3 0 5-2 5-4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 6-5 5 5 5M5 11h9a5 5 0 0 1 0 10"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 6 5 5-5 5m4-5h-9a5 5 0 0 0 0 10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18M8 6 2 18h6Zm8 0 6 12h-6Z"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+  </defs></svg>
+  <a class="skip-link" href="#art-canvas">跳至创作画布</a>
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Art Tap 返回展厅">Art Tap<span>·</span></a>
+    <div class="header-title"><svg class="icon"><use href="#i-flower"/></svg><span>花艺小室</span><span class="header-en">FLORAL ATELIER</span></div>
+    <a class="home-link" href="../index.html">返回展厅</a>
+  </header>
+
+  <main id="studio" data-step="0">
+    <div class="studio-heading">
+      <div><p class="eyebrow">与自然，相处片刻</p><h1>一枝一叶，自有诗意。</h1></div>
+      <nav class="steps" aria-label="花艺创作工序">
+        <button type="button" data-step-go="0" aria-current="step"><span class="step-dot"></span>择器</button>
+        <span class="step-line" aria-hidden="true"></span>
+        <button type="button" data-step-go="1"><span class="step-dot"></span>插作</button>
+        <span class="step-line" aria-hidden="true"></span>
+        <button type="button" data-step-go="2"><span class="step-dot"></span>收藏</button>
+      </nav>
+    </div>
+
+    <div class="workspace">
+      <aside class="shelf" aria-label="花器与花材">
+        <section class="step-only" data-visible-step="0">
+          <div class="panel-heading"><h2>先择一器</h2><span class="small-en">VESSELS</span></div>
+          <p class="panel-note">让器物的性格，衬出花的姿态。</p>
+          <div class="vase-grid">
+            <button type="button" class="vase-card" data-vase="celadon" aria-pressed="true"><canvas width="160" height="150" aria-hidden="true"></canvas><span>青瓷圆腹</span><small>温润 · 含蓄</small></button>
+            <button type="button" class="vase-card" data-vase="ivory" aria-pressed="false"><canvas width="160" height="150" aria-hidden="true"></canvas><span>素白长瓶</span><small>清雅 · 舒展</small></button>
+            <button type="button" class="vase-card" data-vase="ink" aria-pressed="false"><canvas width="160" height="150" aria-hidden="true"></canvas><span>墨陶小罐</span><small>沉静 · 古朴</small></button>
+            <button type="button" class="vase-card" data-vase="basket" aria-pressed="false"><canvas width="160" height="150" aria-hidden="true"></canvas><span>竹编花篮</span><small>自然 · 野趣</small></button>
+          </div>
+          <div class="craft-note"><span class="note-mark">器</span><p>不必盛满。<br>一只器物，几枝花叶，<br>也能收拢一室春光。</p></div>
+        </section>
+
+        <section class="step-only" data-visible-step="1" hidden>
+          <div class="panel-heading"><h2>拈花拾叶</h2><span class="small-en">BOTANICALS</span></div>
+          <p class="panel-note">点选添入，拖动花朵安放。</p>
+          <div class="material-grid">
+            <button type="button" class="material-card" data-material="camellia"><canvas width="150" height="120" aria-hidden="true"></canvas><span>山茶</span><small>一抹胭脂</small></button>
+            <button type="button" class="material-card" data-material="magnolia"><canvas width="150" height="120" aria-hidden="true"></canvas><span>玉兰</span><small>素色留香</small></button>
+            <button type="button" class="material-card" data-material="chrysanthemum"><canvas width="150" height="120" aria-hidden="true"></canvas><span>秋菊</span><small>暖金入画</small></button>
+            <button type="button" class="material-card" data-material="plum"><canvas width="150" height="120" aria-hidden="true"></canvas><span>梅枝</span><small>疏影横斜</small></button>
+            <button type="button" class="material-card" data-material="hydrangea"><canvas width="150" height="120" aria-hidden="true"></canvas><span>绣球</span><small>青蓝成簇</small></button>
+            <button type="button" class="material-card" data-material="eucalyptus"><canvas width="150" height="120" aria-hidden="true"></canvas><span>尤加利</span><small>灰绿轻盈</small></button>
+            <button type="button" class="material-card" data-material="fern"><canvas width="150" height="120" aria-hidden="true"></canvas><span>蕨叶</span><small>山野舒展</small></button>
+            <button type="button" class="material-card" data-material="willow"><canvas width="150" height="120" aria-hidden="true"></canvas><span>柳枝</span><small>线条流转</small></button>
+          </div>
+          <p class="shelf-foot">花叶皆可混搭，不限时，也不评分。</p>
+        </section>
+
+        <section class="step-only collection-note" data-visible-step="2" hidden>
+          <p class="eyebrow">把此刻，留在花间</p><h2>花有时，<br>心意无尽。</h2>
+          <p>几枝花叶，<br>一方留白。<br>你安放的每一枝，<br>都是独一份的心意。</p>
+          <div class="seal" aria-hidden="true">花间<br>拾趣</div>
+          <p class="panel-note">保存作品卡，让这份春色<br>陪你久一点。</p>
+        </section>
+      </aside>
+
+      <section class="art-area" aria-label="花艺作品">
+        <div class="scene-top"><span class="scene-label">花 · 器 · 留白</span><button type="button" id="open-help" class="help-button" aria-label="查看花艺操作说明">?</button></div>
+        <div class="canvas-wrap">
+          <canvas id="art-canvas" width="900" height="1000" tabindex="0" aria-label="花艺创作画布。插作时拖动花朵调整位置，也可在花枝列表选择后使用方向键移动。">浏览器不支持画布，请使用较新的浏览器体验花艺。</canvas>
+          <span id="stems-empty" class="empty-prompt" hidden>点一枝花，让春意生长。</span>
+        </div>
+        <div class="scene-bottom"><span class="small-en">A MOMENT IN BLOOM</span><span><b id="stem-count">0</b> 枝花叶</span></div>
+        <div class="background-controls" aria-label="作品背景">
+          <span><svg class="icon"><use href="#i-sun"/></svg>光景</span>
+          <button type="button" data-background="paper" aria-pressed="true"><i class="swatch paper"></i>晴窗</button>
+          <button type="button" data-background="sage" aria-pressed="false"><i class="swatch sage"></i>苔庭</button>
+          <button type="button" data-background="dusk" aria-pressed="false"><i class="swatch dusk"></i>暮色</button>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="创作工具">
+        <section class="step-only welcome-panel" data-visible-step="0">
+          <p class="eyebrow">今日的花间灵感</p>
+          <h2>把一枝春，<br>留在此刻。</h2>
+          <p>随心择器，顺势插花。<br>让高低、疏密与留白，<br>慢慢长成你喜欢的模样。</p>
+          <div class="fine-rule"></div>
+          <h3>从一份灵感开始</h3>
+          <p class="panel-note">画中是一份示范插作。你可以沿着它继续，也可以从空花器开始。</p>
+          <span class="time-note">约 3–5 分钟 · 随时暂存</span>
+        </section>
+
+        <section class="step-only" data-visible-step="1" hidden>
+          <div class="panel-heading"><h2>理一理花枝</h2><span class="small-en">COMPOSE</span></div>
+          <label class="field-label" for="stem-list">当前花枝</label>
+          <div class="select-wrap"><select id="stem-list" aria-label="选择要调整的花枝"><option value="">请选择花枝</option></select></div>
+          <div class="selection-info"><h3 id="selection-name">点选一枝花</h3><p id="selection-hint">选中后，调整大小、朝向和前后层次。</p></div>
+          <fieldset id="stem-controls" disabled>
+            <legend class="sr-only">花枝调整</legend>
+            <label class="range-label" for="stem-scale"><span>花枝大小</span><output id="scale-value" for="stem-scale">100%</output></label>
+            <input id="stem-scale" type="range" min="55" max="150" value="100">
+            <label class="range-label" for="stem-rotation"><span>花叶朝向</span><output id="rotation-value" for="stem-rotation">0°</output></label>
+            <input id="stem-rotation" type="range" min="-75" max="75" value="0">
+            <div class="small-tools">
+              <button id="flip-stem" type="button"><svg class="icon"><use href="#i-flip"/></svg>翻转</button>
+              <button id="duplicate-stem" type="button"><svg class="icon"><use href="#i-copy"/></svg>复制</button>
+              <button id="back-stem" type="button">向后一层</button><button id="front-stem" type="button">向前一层</button>
+            </div>
+            <button id="delete-stem" type="button" class="remove-button"><svg class="icon"><use href="#i-trash"/></svg>移除此枝</button>
+          </fieldset>
+          <div class="inspiration-box"><h3>偶尔，借一点灵感</h3><label class="sr-only" for="template-select">选择示范构图</label><div class="select-wrap"><select id="template-select"><option value="breeze">清风有信 · 疏朗粉白</option><option value="sunny">山野来信 · 温暖金绿</option><option value="moon">月下清影 · 静谧青蓝</option></select></div><button id="apply-template" type="button" class="text-button">使用这份构图</button><p>将替换当前花枝，可撤销恢复。</p></div>
+        </section>
+
+        <section class="step-only" data-visible-step="2" hidden>
+          <div class="panel-heading"><h2>为心意题名</h2><span class="small-en">COLLECTION</span></div>
+          <label class="field-label" for="work-title">作品名字</label><input id="work-title" type="text" maxlength="24" value="清风有信" autocomplete="off" placeholder="为这份春色起个名字">
+          <p id="work-caption" class="work-caption"></p>
+          <div class="fine-rule"></div><p class="panel-note">花器、花枝与光景会一起留在作品卡中。也可以返回插作，再调整一片叶的姿态。</p>
+          <button id="save-image" type="button" class="primary-button save-button"><svg class="icon"><use href="#i-save"/></svg>保存作品 PNG</button>
+          <button id="share-work" type="button" class="secondary-button share-button">分享这份春色</button>
+          <p class="export-note">高清图片 · 无需登录<br>不支持系统分享时，将保存图片。</p>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="studio-footer">
+      <div class="save-indicator"><svg class="icon"><use href="#i-check"/></svg><span id="save-status">只属于你的花间时光</span></div>
+      <div class="footer-actions step-only" data-visible-step="0"><button type="button" id="start-empty" class="text-button">从留白开始</button><button type="button" id="start-arranging" class="primary-button">开始插作</button></div>
+      <div class="footer-actions step-only" data-visible-step="1" hidden><div class="history-tools"><button id="undo" type="button" class="icon-button" aria-label="撤销" title="撤销 Ctrl+Z" disabled><svg class="icon"><use href="#i-undo"/></svg></button><button id="redo" type="button" class="icon-button" aria-label="重做" title="重做 Ctrl+Shift+Z" disabled><svg class="icon"><use href="#i-redo"/></svg></button><button id="clear-arrangement" type="button" class="text-button">清空花枝</button></div><button id="finish-arranging" type="button" class="primary-button">题名收藏</button></div>
+      <div class="footer-actions step-only" data-visible-step="2" hidden><button id="back-arranging" type="button" class="secondary-button">返回调整</button></div>
+    </footer>
+    <p id="storage-note" class="storage-note" hidden>此浏览器暂时无法保存草稿，离开前请保存作品图片。</p>
+  </main>
+
+  <dialog id="draft-dialog" aria-labelledby="draft-heading"><p class="eyebrow">花还在等你</p><h2 id="draft-heading">续上未完的春意。</h2><p>找到这台设备上暂存的花艺作品。</p><p id="draft-date" class="panel-note"></p><div class="dialog-actions"><button id="new-draft" type="button" class="secondary-button">重新创作</button><button id="restore-draft" type="button" class="primary-button">继续上次作品</button></div></dialog>
+  <dialog id="clear-dialog" aria-labelledby="clear-heading"><p class="eyebrow">重新留白</p><h2 id="clear-heading">收起这些花枝？</h2><p>花器与光景会保留。清空后仍可点击“撤销”找回。</p><div class="dialog-actions"><button id="cancel-clear" type="button" class="secondary-button">留着它们</button><button id="confirm-clear" type="button" class="primary-button">清空花枝</button></div></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-heading"><button type="button" id="close-help" class="dialog-close" aria-label="关闭操作说明">×</button><p class="eyebrow">一份小小的插花指南</p><h2 id="help-heading">慢一点，自在一点。</h2><ul class="help-list"><li><strong>择器</strong>挑选喜欢的花器，可带着示范构图开始，也能从空白创作。</li><li><strong>添花</strong>点击花材加入作品；鼠标或手指拖动花朵，花茎会随位置伸展。</li><li><strong>理枝</strong>选中花枝后调整大小、朝向与层次。键盘方向键也能移动，Shift 加快；Delete 移除。</li><li><strong>收藏</strong>为作品题名，保存高清图片。草稿只保存在当前浏览器，不会跨设备同步。</li></ul><p class="panel-note">高低相映、疏密有致，都是可以尝试的构图方式。这里没有标准答案。</p></dialog>
+  <dialog id="export-dialog" aria-labelledby="export-heading" class="export-dialog"><button type="button" id="close-export" class="dialog-close" aria-label="关闭作品图片">×</button><p class="eyebrow">一份可以带走的春色</p><h2 id="export-heading">你的作品卡</h2><img id="export-image" alt="已完成的花艺作品卡"><p class="panel-note">下载未开始时，可点下方按钮；手机上也可以长按图片保存。</p><a id="export-download" class="primary-button" download="ArtTap-花艺作品.png">下载作品图片</a></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript-note">花艺创作需要启用 JavaScript。你仍可<a href="../index.html">返回 Art Tap 展厅</a>。</p></noscript>
+</body>
+</html>
+
